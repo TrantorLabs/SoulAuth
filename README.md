@@ -279,7 +279,7 @@ tested, and where it is still incomplete.
 
 ```text
 axum 0.6 · SurrealDB 3.0 · 73 paths / 86 operations · ~24k lines
-200 unit tests (no external dependencies) · 77 architecture invariants · 28 integration groups / 404 assertions
+204 unit tests (no external dependencies) · 77 architecture invariants · 28 integration groups / 409 assertions
 ```
 
 ---
@@ -357,11 +357,15 @@ Every endpoint returns the resource itself — there is no `{success, data, mess
 envelope. Actions that produce no resource answer `204 No Content`.
 
 ```
-GET /api/auth/me        →  200  {"id":"…","email":"…","is_admin":true}
+GET /api/auth/me        →  200  {"id":"…","email":"…","is_admin":true,"auth_session_ref":"session-id"}
 GET /api/rbac/roles     →  200  [{"name":"admin","permissions":[…]}, …]
 POST …/roles/assign     →  204  (no body)
 error                   →  4xx/5xx  {"error":"Invalid credentials"}
 ```
+
+`auth_session_ref` on `/api/auth/me` names the current authenticated bearer session.
+It is omitted for older tokens without a session ID and is not added to general
+account or login responses.
 
 The OIDC endpoints (`/.well-known/openid-configuration`, `/jwks`, `/token`,
 `/userinfo`, `/authorize`) return the shapes their specs mandate — including
@@ -476,8 +480,8 @@ surprises people during incident response.
 Two layers with different jobs. Neither substitutes for the other.
 
 ```bash
-cargo test              # 200 unit tests, no external dependencies
-cargo build && ./tests/integration.sh   # 28 groups, 404 assertions
+cargo test              # 204 unit tests, no external dependencies
+cargo build && ./tests/integration.sh   # 28 groups, 409 assertions
 ```
 
 **Unit tests** cover pure logic and consistency invariants — permission names

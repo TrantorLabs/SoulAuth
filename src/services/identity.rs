@@ -26,7 +26,11 @@
 
 use std::sync::Arc;
 
+#[cfg(unix)]
+use crate::models::identity_binding::CanonicalSource;
 use chrono::Utc;
+#[cfg(unix)]
+use sha2::{Digest, Sha256};
 use surrealdb::types::RecordId as Thing;
 use uuid::Uuid;
 
@@ -253,9 +257,13 @@ impl IdentityService {
             "actor_identity:{}",
             crate::utils::record_id::record_id_key_to_string(&binding.actor_identity_id)
         );
-        self.db
+        let actor = self
+            .db
             .find_record_by_field::<ActorIdentity>("actor_identity", "id", &actor_address)
-            .await
+            .await?;
+        Ok(actor.filter(|actor| {
+            provider != "soulseed" || actor.actor_kind == ActorKind::AiActor.as_str()
+        }))
     }
 
     /// 为一个**已有**身份建立外部绑定 —— 显式 Account Linking 的落库动作。
@@ -272,12 +280,86 @@ impl IdentityService {
         provider: &str,
         provider_subject: &str,
     ) -> Result<IdentityBinding> {
+        if provider == "soulseed" {
+            return Err(AuthError::PermissionDenied);
+        }
         let actor_id = actor
             .id
             .clone()
             .ok_or_else(|| AuthError::DatabaseError("actor_identity 没有 id".into()))?;
         let binding = IdentityBinding::new_federated(actor_id, provider, provider_subject);
         self.db.create_record("identity_binding", &binding).await
+    }
+
+    /// The only writer for a Node-verified canonical Soul. The private ingress
+    /// authenticates and bounds the request before calling this transaction.
+    #[cfg(unix)]
+    pub async fn register_canonical_node(
+        &self,
+        soul_id: &str,
+        source: &CanonicalSource,
+    ) -> Result<(String, String)> {
+        let key = format!("canonical-{:x}", Sha256::digest(soul_id.as_bytes()));
+        let subject = Uuid::new_v4().to_string();
+        self.db
+            .raw_query(
+                "canonical_node_register",
+                r#"
+                BEGIN TRANSACTION;
+                LET $existing = SELECT * FROM identity_binding
+                    WHERE provider = 'soulseed' AND provider_subject = $soul_id;
+                IF array::len($existing) = 0 {
+                    CREATE type::record('actor_identity', $key) CONTENT {
+                        subject_key: $subject, actor_kind: 'ai_actor', identity_source: 'soulseed',
+                        status: 'active', created_at: $now, updated_at: $now
+                    };
+                    CREATE type::record('identity_binding', $key) CONTENT {
+                        actor_identity_id: type::record('actor_identity', $key),
+                        provider: 'soulseed', provider_subject: $soul_id,
+                        binding_type: 'canonical', verification_state: 'verified',
+                        bound_at: $now, canonical_source: $source
+                    };
+                };
+                COMMIT TRANSACTION;
+                "#,
+                serde_json::json!({
+                    "key": key,
+                    "subject": subject,
+                    "soul_id": soul_id,
+                    "source": source,
+                    "now": Utc::now().timestamp(),
+                }),
+            )
+            .await?;
+        let bindings: Vec<IdentityBinding> = self
+            .db
+            .query_take0_vec(
+                "canonical_node_readback",
+                "SELECT * FROM identity_binding WHERE provider = 'soulseed' AND provider_subject = $soul_id",
+                serde_json::json!({ "soul_id": soul_id }),
+            )
+            .await?;
+        let binding = bindings
+            .first()
+            .filter(|binding| {
+                bindings.len() == 1
+                    && binding.is_active()
+                    && binding.canonical_source.as_ref() == Some(source)
+            })
+            .ok_or(AuthError::PermissionDenied)?;
+        let actor_identity_id = format!(
+            "actor_identity:{}",
+            crate::utils::record_id::record_id_key_to_string(&binding.actor_identity_id)
+        );
+        let actor: ActorIdentity = self
+            .db
+            .find_record_by_field("actor_identity", "id", &actor_identity_id)
+            .await?
+            .ok_or(AuthError::PermissionDenied)?;
+        if actor.actor_kind != ActorKind::AiActor.as_str() || !actor.can_authenticate() {
+            return Err(AuthError::PermissionDenied);
+        }
+        Ok((actor_identity_id, actor.subject_key))
     }
 
     /// 建立一个 AIActor 身份。

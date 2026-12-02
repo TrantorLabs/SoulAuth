@@ -79,7 +79,7 @@ SOULAUTH_INSTANCE_ID=<unique-instance-id>
 #### 数据库
 
 ```env
-DATABASE_URL=http://127.0.0.1:8000        # 默认 http://localhost:8000；写 https:// 即走 TLS
+DATABASE_URL=http://127.0.0.1:8000        # 默认 http://localhost:8000；https:// 或 wss:// 走 TLS
 DATABASE_USER=root
 DATABASE_PASS=root
 DATABASE_NAMESPACE=auth            # 默认 auth
@@ -87,10 +87,10 @@ DATABASE_NAME=main                 # 默认 main
 DATABASE_CONNECTION_TIMEOUT=30
 ```
 
-**关于数据库链路加密**：`DATABASE_URL` 带 `https://` 前缀即用 TLS 连接器，
-否则走明文。指向非环回地址却用明文时，启动日志会给出一条 WARN —— 那条链路上
+**关于数据库链路加密**：`DATABASE_URL` 使用 `https://` 或 `wss://` 时走 TLS WebSocket；
+使用 `http://` 或 `ws://` 时走明文 WebSocket。指向非环回地址却用明文时，启动日志会给出一条 WARN —— 那条链路上
 跑的是数据库口令、密码哈希与会话令牌。放在受信私有网段里可以接受，
-跨网段务必用 https。
+跨网段务必用 TLS。
 
 > 早期版本无论写不写 `https://` 都只用明文连接器（scheme 会被剥掉后丢弃），
 > 且没有任何提示。若你此前配的是 `https://`，请确认数据库侧确实启用了 TLS。

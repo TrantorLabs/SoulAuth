@@ -3577,7 +3577,9 @@ fn j17_env_example_matches_the_config_contract() {
     // Explicitly assigning the bootstrap key to an empty string *disables*
     // first-admin setup. Keep it documented, but commented out by default.
     assert!(
-        example.lines().any(|l| l.trim() == "# SOULAUTH_BOOTSTRAP_TOKEN="),
+        example
+            .lines()
+            .any(|l| l.trim() == "# SOULAUTH_BOOTSTRAP_TOKEN="),
         "Bootstrap token must be documented as an inactive example"
     );
     assert!(
@@ -3586,11 +3588,25 @@ fn j17_env_example_matches_the_config_contract() {
             .any(|l| l.trim_start().starts_with("SOULAUTH_BOOTSTRAP_TOKEN=")),
         "A blank active bootstrap setting disables the first administrator"
     );
+    assert!(
+        example
+            .lines()
+            .any(|l| l.trim() == "# SOULAUTH_CANONICAL_NODE_CONFIG="),
+        "Canonical Node ingress must be documented as an inactive example"
+    );
+    assert!(
+        !example.lines().any(|l| l
+            .trim_start()
+            .starts_with("SOULAUTH_CANONICAL_NODE_CONFIG=")),
+        "An empty active canonical Node config would refuse startup"
+    );
     let mut in_example: Vec<String> = example
         .lines()
         .filter_map(|l| {
             let line = l.trim();
-            let entry = if line == "# SOULAUTH_BOOTSTRAP_TOKEN=" {
+            let entry = if line == "# SOULAUTH_BOOTSTRAP_TOKEN="
+                || line == "# SOULAUTH_CANONICAL_NODE_CONFIG="
+            {
                 line.trim_start_matches("# ")
             } else {
                 line

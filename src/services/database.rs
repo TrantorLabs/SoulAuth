@@ -9,7 +9,7 @@ use std::{
     },
     time::{SystemTime, UNIX_EPOCH},
 };
-use surrealdb::engine::remote::http::{Client, Http, Https};
+use surrealdb::engine::remote::ws::{Client, Ws, Wss};
 use surrealdb::opt::auth::Root;
 use surrealdb::types::SurrealValue;
 use surrealdb::{types::RecordId, Surreal};
@@ -53,40 +53,32 @@ impl Database {
             .store(Self::unix_now_secs() + seconds, Ordering::Relaxed);
     }
 
-    /// surrealdb 的 `Http` 连接器只接受 `host:port`，带上 `http://` 会被当成
-    /// 主机名解析（报 "DNS resolution failed for http:80"）。而 README 和本文件
-    /// 里的默认值一直写的是 `http://localhost:8000` —— 也就是照文档配置反而起不来。
-    /// 这里统一剥掉 scheme，两种写法都能用。
+    /// The remote connector accepts host:port. Keep existing http(s) configuration
+    /// and also accept explicit ws(s) URLs without changing their TLS semantics.
     fn endpoint_without_scheme(raw: &str) -> String {
         let ep = raw.trim().trim_end_matches('/');
         ep.strip_prefix("http://")
             .or_else(|| ep.strip_prefix("https://"))
+            .or_else(|| ep.strip_prefix("ws://"))
+            .or_else(|| ep.strip_prefix("wss://"))
             .unwrap_or(ep)
             .to_string()
     }
 
     /// 端点是否要求 TLS。
     fn is_tls_endpoint(raw: &str) -> bool {
-        raw.trim().to_ascii_lowercase().starts_with("https://")
+        let raw = raw.trim().to_ascii_lowercase();
+        raw.starts_with("https://") || raw.starts_with("wss://")
     }
 
-    /// 按 scheme 选连接器建连。
-    ///
-    /// 以前**只用 `Http`**：`endpoint_without_scheme` 先把 `https://` 剥掉，
-    /// 然后一律走明文连接器。于是配 `DATABASE_URL=https://db.internal:8000`
-    /// 的部署实际是明文连库 —— root 口令、每一条查询、所有密码哈希与会话令牌
-    /// 都在链路上裸奔，而且没有任何提示。同一个进程里 `rpc_signin_token`
-    /// 走的却是 `endpoint_with_scheme`，它是认 https 的：两套行为并存，
-    /// 说明这是疏漏而不是取舍。
-    ///
-    /// surrealdb 3.0 的 `Https` 连接器与 `Http` 共用同一个 `Client` 类型，
-    /// 所以这里只在建连这一步分派，其余代码不受影响。
+    /// SurrealDB 3.3 uses connection-scoped WebSocket RPC. Choose Ws/Wss from
+    /// the configured scheme so fresh connections preserve transport security.
     async fn connect(raw: &str) -> Result<Surreal<Client>> {
         let endpoint = Self::endpoint_without_scheme(raw);
         let result = if Self::is_tls_endpoint(raw) {
-            Surreal::<Client>::new::<Https>(&endpoint).await
+            Surreal::<Client>::new::<Wss>(&endpoint).await
         } else {
-            Surreal::<Client>::new::<Http>(&endpoint).await
+            Surreal::<Client>::new::<Ws>(&endpoint).await
         };
         result.map_err(|e| AuthError::DatabaseError(format!("Failed to connect: {e}")))
     }
@@ -107,14 +99,18 @@ impl Database {
             || host.starts_with("[::1]");
         if !loopback {
             warn!(
-                "DATABASE_URL points at a non-loopback host over plaintext HTTP ({host});                  database credentials, password hashes and session tokens travel unencrypted.                  Use https:// (or keep the database on a private link you trust)."
+                "DATABASE_URL points at a non-loopback host over a plaintext connection ({host});                  database credentials, password hashes and session tokens travel unencrypted.                  Use wss:// (or keep the database on a private link you trust)."
             );
         }
     }
 
     fn endpoint_with_scheme(raw: &str) -> String {
         let ep = raw.trim().trim_end_matches('/');
-        if ep.starts_with("http://") || ep.starts_with("https://") {
+        if let Some(rest) = ep.strip_prefix("ws://") {
+            format!("http://{rest}")
+        } else if let Some(rest) = ep.strip_prefix("wss://") {
+            format!("https://{rest}")
+        } else if ep.starts_with("http://") || ep.starts_with("https://") {
             ep.to_string()
         } else {
             format!("http://{}", ep)
@@ -189,6 +185,7 @@ impl Database {
         let msg = err.to_string();
         msg.contains("401")
             || msg.contains("Unauthorized")
+            || msg.contains("The session has expired")
             || msg.contains("Failed to authenticate")
             || msg.contains("native signin failed")
             || msg.contains("rpc authenticate(token) failed")
@@ -1133,6 +1130,41 @@ impl Database {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn connect_starts_a_websocket_handshake() {
+        use tokio::io::AsyncReadExt;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let request = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut bytes = vec![0; 4096];
+            let mut used = 0;
+            while !bytes[..used].windows(4).any(|w| w == b"\r\n\r\n") {
+                let n = socket.read(&mut bytes[used..]).await.unwrap();
+                if n == 0 {
+                    break;
+                }
+                used += n;
+                assert!(used < bytes.len(), "oversized handshake");
+            }
+            String::from_utf8(bytes[..used].to_vec()).unwrap()
+        });
+        assert!(tokio::time::timeout(
+            Duration::from_secs(5),
+            Database::connect(&format!("http://{address}"))
+        )
+        .await
+        .unwrap()
+        .is_err());
+        let request = tokio::time::timeout(Duration::from_secs(3), request)
+            .await
+            .unwrap()
+            .unwrap()
+            .to_ascii_lowercase();
+        assert!(request.starts_with("get /rpc http/1.1\r\n"));
+        assert!(request.contains("upgrade: websocket\r\n"));
+    }
+
     #[test]
     fn endpoint_without_scheme_accepts_both_forms() {
         assert_eq!(
@@ -1141,6 +1173,14 @@ mod tests {
         );
         assert_eq!(
             Database::endpoint_without_scheme("https://db.example:8000/"),
+            "db.example:8000"
+        );
+        assert_eq!(
+            Database::endpoint_without_scheme("ws://db.internal:8000"),
+            "db.internal:8000"
+        );
+        assert_eq!(
+            Database::endpoint_without_scheme("wss://db.example:8000/"),
             "db.example:8000"
         );
         assert_eq!(
@@ -1159,6 +1199,10 @@ mod tests {
             Database::endpoint_with_scheme("https://db.example:8000/"),
             "https://db.example:8000"
         );
+        assert_eq!(
+            Database::endpoint_with_scheme("wss://db.example:8000"),
+            "https://db.example:8000"
+        );
     }
 
     #[test]
@@ -1168,5 +1212,6 @@ mod tests {
         );
 
         assert!(Database::should_retry_verify_with_fresh(&error));
+        assert!(Database::is_unauthorized_error(&"The session has expired"));
     }
 }

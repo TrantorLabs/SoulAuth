@@ -45,7 +45,10 @@ use crate::{
         rbac::RBACService,
     },
     utils::{
-        jwt::{decode_mfa_challenge_token, AuthedSession, AuthedUser},
+        jwt::{
+            decode_mfa_challenge_token, decode_token_claims, strip_bearer_scheme, AuthedSession,
+            AuthedUser, Claims,
+        },
         rate_limit_middleware::client_ip,
     },
     AppState,
@@ -564,6 +567,7 @@ async fn resend_verification(
 async fn get_current_user(
     Extension(db): Extension<Arc<Database>>,
     user: AuthedUser,
+    headers: HeaderMap,
 ) -> Result<Json<UserResponse>> {
     // `From<User>` 拿不到角色表，只能把 is_admin 填成 false。前端靠这个字段决定
     // 要不要露出管理后台入口，所以这里必须真查一次 RBAC，否则管理员看到的
@@ -590,10 +594,43 @@ async fn get_current_user(
         Err(_) => false,
     };
 
+    // AuthedUser has already verified this bearer (or its bounded cache entry)
+    // and passed the Actor gate. Decode signed claims without another session
+    // query so /me preserves the existing cache behavior.
+    let token = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(strip_bearer_scheme)
+        .ok_or(AuthError::InvalidToken)?;
+    let claims = decode_token_claims(token.trim())?;
+    let actor_key = user
+        .0
+        .subject_id
+        .as_ref()
+        .map(crate::utils::record_id::record_id_key_to_string)
+        .ok_or(AuthError::InvalidToken)?;
     let mut response = UserResponse::of(user.0, has_password);
     response.is_admin = fill_is_admin(&db, &user_id).await;
 
-    Ok(Json(response))
+    Ok(Json(bind_authenticated_session(
+        response, &claims, &actor_key,
+    )?))
+}
+
+/// The bearer has already passed signature, expiry, session and Actor gates.
+/// Only expose its session reference when it names this account's identity root.
+fn bind_authenticated_session(
+    mut user: UserResponse,
+    claims: &Claims,
+    actor_key: &str,
+) -> Result<UserResponse> {
+    if crate::utils::record_id::normalize_actor_id(&claims.sub)
+        != crate::utils::record_id::normalize_actor_id(actor_key)
+    {
+        return Err(AuthError::InvalidToken);
+    }
+    user.auth_session_ref = claims.session_id.clone().filter(|id| !id.is_empty());
+    Ok(user)
 }
 
 /// `/api/auth/introspect` 的响应：出示令牌的那个会话所建立的**认证事实**，
@@ -1266,10 +1303,64 @@ fn build_oauth_redirect(
 
 #[cfg(test)]
 mod tests {
-    use super::{verify_callback_state, LoginResponse, MfaLoginVerifyRequest};
+    use super::{
+        bind_authenticated_session, verify_callback_state, LoginResponse, MfaLoginVerifyRequest,
+    };
     use crate::models::mfa::MfaMethod;
     use crate::routes::oidc::{create_oauth_state_token, OAUTH_STATE_COOKIE};
+    use crate::utils::jwt::Claims;
     use axum::http::{header, HeaderMap, HeaderValue};
+
+    fn test_user_response() -> crate::models::user::UserResponse {
+        serde_json::from_value(serde_json::json!({
+            "id": "human-1", "email": "test@example.invalid", "username": "test",
+            "is_admin": false, "verified": true, "membership_level": "basic",
+            "membership_expiry": null, "created_at": "2026-11-20T00:00:00Z",
+            "has_password": true, "account_status": "Active", "last_login_at": null
+        }))
+        .unwrap()
+    }
+
+    fn test_claims(session_id: Option<&str>) -> Claims {
+        Claims {
+            sub: "actor-1".into(),
+            exp: 2_000_000_000,
+            iat: 1_900_000_000,
+            session_id: session_id.map(str::to_owned),
+            subject_type: None,
+        }
+    }
+
+    #[test]
+    fn me_exposes_only_the_verified_actors_actual_session() {
+        let first = bind_authenticated_session(
+            test_user_response(),
+            &test_claims(Some("session-1")),
+            "actor-1",
+        )
+        .unwrap();
+        let second = bind_authenticated_session(
+            test_user_response(),
+            &test_claims(Some("session-2")),
+            "actor-1",
+        )
+        .unwrap();
+        assert_eq!(first.auth_session_ref.as_deref(), Some("session-1"));
+        assert_eq!(second.auth_session_ref.as_deref(), Some("session-2"));
+        assert!(bind_authenticated_session(
+            test_user_response(),
+            &test_claims(Some("session-1")),
+            "other-actor"
+        )
+        .is_err());
+        let legacy =
+            bind_authenticated_session(test_user_response(), &test_claims(None), "actor-1")
+                .unwrap();
+        assert!(serde_json::to_value(legacy)
+            .unwrap()
+            .get("auth_session_ref")
+            .is_none());
+    }
 
     fn test_config(secret: &str) -> crate::config::Config {
         let mut config = crate::config::Config::test_default();

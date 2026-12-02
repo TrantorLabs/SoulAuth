@@ -85,7 +85,7 @@ allowed through — otherwise people route around the gate with an environment v
 #### Database
 
 ```env
-DATABASE_URL=http://127.0.0.1:8000        # default http://localhost:8000; https:// switches to TLS
+DATABASE_URL=http://127.0.0.1:8000        # default http://localhost:8000; https:// or wss:// selects TLS
 DATABASE_USER=root
 DATABASE_PASS=root
 DATABASE_NAMESPACE=auth            # default auth
@@ -93,11 +93,12 @@ DATABASE_NAME=main                 # default main
 DATABASE_CONNECTION_TIMEOUT=30
 ```
 
-**On encrypting the database link**: an `https://` prefix on `DATABASE_URL` selects the
-TLS connector, anything else is plaintext. Pointing at a non-loopback address in
+**On encrypting the database link**: `https://` or `wss://` on `DATABASE_URL` selects
+the TLS WebSocket connector; `http://` or `ws://` selects plaintext WebSocket.
+Pointing at a non-loopback address in
 plaintext logs a WARN at startup — what travels over that link is the database password,
 password hashes, and session tokens. Inside a trusted private segment that is a
-reasonable call; across segments, use https.
+reasonable call; across segments, use TLS.
 
 > Earlier versions used the plaintext connector whether or not you wrote `https://`
 > (the scheme was stripped and discarded), and said nothing about it. If you configured

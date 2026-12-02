@@ -3702,7 +3702,6 @@ dependencies = [
  "papaya",
  "rand 0.9.5",
  "regex",
- "reqwest 0.13.2",
  "rust_decimal",
  "semver",
  "serde",

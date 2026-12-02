@@ -145,6 +145,8 @@ DEFINE FIELD IF NOT EXISTS verification_state ON identity_binding TYPE string DE
     ASSERT $value IN ['verified', 'pending', 'revoked'];
 DEFINE FIELD IF NOT EXISTS bound_at ON identity_binding TYPE number;
 DEFINE FIELD IF NOT EXISTS revoked_at ON identity_binding TYPE option<number>;
+-- Provenance of a Node-verified canonical Soul belongs to the binding.
+DEFINE FIELD IF NOT EXISTS canonical_source ON identity_binding TYPE option<object> FLEXIBLE;
 
 -- (provider, provider_subject) 必须联合唯一。
 --

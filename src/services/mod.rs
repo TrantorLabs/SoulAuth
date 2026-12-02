@@ -5,6 +5,8 @@ pub mod audit_integrity;
 pub mod audit_logger;
 pub mod auth;
 pub mod auth_cache;
+#[cfg(unix)]
+pub mod canonical_node;
 pub mod credential;
 pub mod database;
 pub mod email;

@@ -22,7 +22,7 @@ tokio = { version = "1.28", features = ["full"] }
 # 数据库
 reqwest = { version = "0.13", features = ["json"] }
 base64 = "0.21"
-surrealdb = { version = "3.3.5", features = ["protocol-http"] }
+surrealdb = { version = "3.3.5", features = ["protocol-ws"] }
 surrealdb-types = "3.3.5"
 
 # 认证相关

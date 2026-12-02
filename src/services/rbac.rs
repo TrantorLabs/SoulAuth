@@ -124,13 +124,11 @@ impl RBACService {
         let query = "SELECT * FROM role WHERE name = $name";
         let mut response = self
             .db
-            .query_with_unauthorized_retry("rbac.q2", |c| {
-                async move {
-                    c.query(query)
-                        .bind(("name", name.to_owned()))
-                        .await
-                        .and_then(|response| response.check())
-                }
+            .query_with_unauthorized_retry("rbac.q2", |c| async move {
+                c.query(query)
+                    .bind(("name", name.to_owned()))
+                    .await
+                    .and_then(|response| response.check())
             })
             .await
             .map_err(|e| {
@@ -506,13 +504,11 @@ impl RBACService {
         let query = "SELECT * FROM permission WHERE name = $name";
         let mut response = self
             .db
-            .query_with_unauthorized_retry("rbac.q6", |c| {
-                async move {
-                    c.query(query)
-                        .bind(("name", name.to_owned()))
-                        .await
-                        .and_then(|response| response.check())
-                }
+            .query_with_unauthorized_retry("rbac.q6", |c| async move {
+                c.query(query)
+                    .bind(("name", name.to_owned()))
+                    .await
+                    .and_then(|response| response.check())
             })
             .await
             .map_err(|e| {

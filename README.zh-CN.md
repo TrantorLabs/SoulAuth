@@ -255,7 +255,7 @@ Detection、Key Lifecycle 与 Tamper-evident Audit 建立持续保护。
 
 ```text
 axum 0.6 · SurrealDB 3.0 · 73 条路径 / 86 个 operation · 约 2.4 万行
-单元测试 200 项（零外部依赖）· 架构不变式 77 条 · 集成测试 28 组 404 项断言
+单元测试 204 项（零外部依赖）· 架构不变式 77 条 · 集成测试 28 组 409 项断言
 ```
 
 ---
@@ -330,11 +330,14 @@ curl -X POST http://localhost:8080/api/auth/login \
 不产生资源的动作返回 `204 No Content`。
 
 ```
-GET /api/auth/me        →  200  {"id":"…","email":"…","is_admin":true}
+GET /api/auth/me        →  200  {"id":"…","email":"…","is_admin":true,"auth_session_ref":"会话 ID"}
 GET /api/rbac/roles     →  200  [{"name":"admin","permissions":[…]}, …]
 POST …/roles/assign     →  204  （无响应体）
 出错                     →  4xx/5xx  {"error":"Invalid credentials"}
 ```
+
+`/api/auth/me` 的 `auth_session_ref` 来自当前已认证的 Bearer 会话。旧令牌没有
+会话 ID 时省略该字段；普通账户响应和登录响应不会自动补造它。
 
 OIDC 那几个端点（`/.well-known/openid-configuration`、`/jwks`、`/token`、
 `/userinfo`、`/authorize`）返回各自规范规定的形状，包括令牌端点的
@@ -439,8 +442,8 @@ curl -X POST localhost:8080/api/auth/logout -H "Authorization: Bearer $TOKEN"
 两层，分工不同，谁也替代不了谁。
 
 ```bash
-cargo test              # 单元测试 200 项，零外部依赖
-cargo build && ./tests/integration.sh   # 28 组 404 项断言
+cargo test              # 单元测试 204 项，零外部依赖
+cargo build && ./tests/integration.sh   # 28 组 409 项断言
 ```
 
 **单元测试**管纯逻辑与一致性不变量：权限名与种子数据是否对得上、端点路径
