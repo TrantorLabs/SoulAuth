@@ -14,7 +14,8 @@ break them is the contract, the schema and the configuration:
 |---|---|
 | A path, field or error code removed or renamed in `contracts/openapi.yaml` | minor while 0.x, major after 1.0 |
 | A new **required** configuration key (an existing deployment stops starting) | minor |
-| A new table or column in `schema.sql` | minor, plus an Upgrade steps section |
+| A new required table or column in `schema.sql` that changes existing deployments | minor, plus an Upgrade steps section |
+| An optional schema column used only by an opt-in feature | patch, plus an Upgrade steps section |
 | A new optional configuration key | patch |
 | Internal refactoring, bug fixes, documentation | patch |
 
@@ -28,6 +29,37 @@ Chinese copy of each document, but a changelog is appended to on every release a
 translated copy drifts within weeks.
 
 ## [Unreleased]
+
+## [0.4.1] - 2026-12-02
+
+This release brings the post-November 14 fixes and optional Canonical Node ingress to
+the TrantorLabs mainline while preserving its actor identity and session behavior.
+
+### Added
+
+- `GET /api/auth/me` returns an optional `auth_session_ref` from the verified session,
+  so callers can correlate authentication with its session without exposing the token.
+- Optional Canonical Node Unix socket ingress registers actor identity bindings through
+  the existing IdentityService writer. The `canonical_source` binding field is optional;
+  deployments that do not enable this ingress keep their current behavior.
+
+### Fixed
+
+- Bearer authorization parsing is consistent across protected routes.
+- Expired SurrealDB sessions are refreshed before a query is retried, including audit,
+  RBAC, and user-management paths.
+- Dependency and TLS security updates, including fixes for six `lettre` and one `url`
+  advisory found by the release audit; a Rust 1.95-compatible build; and safer bilingual
+  first-admin and deployment instructions. The stable-toolchain-only
+  `curve25519-dalek` advisory exception is documented in `SECURITY.md`.
+
+### Upgrade steps
+
+1. Re-import `schema.sql` if enabling Canonical Node ingress. This adds the optional
+   `canonical_source` field to identity bindings; the import is idempotent. Existing
+   deployments that leave this feature disabled need no schema or configuration change.
+2. If enabling Canonical Node ingress, configure `SOULAUTH_CANONICAL_NODE_CONFIG` as
+   described in `CANONICAL-NODE.md` and protect its Unix socket and configuration file.
 
 ## [0.4.0] - 2026-09-21
 

@@ -81,10 +81,24 @@ The SDK 3.3.5 transition preserves the remote HTTP/WS feature selection
 and requires **Rust 1.95.0** for its current dependency code. It is a client
 upgrade, not a claim that the running database has been migrated from
 SurrealDB 3.2.4 to server 4.x. The old security-advisory exceptions below
-remain subject to their original documented reachability analysis; no new
-`--ignore` entries were introduced. The current audit also reports
+remain subject to their original documented reachability analysis. The current audit also reports
 nonfatal unmaintained/yanked warnings, which are tracked separately and
 must not be presented as a blanket statement of zero dependency risk.
+
+### v0.4.1 dependency audit
+
+- `lettre` is updated from 0.11.23 to 0.11.24, fixing six SMTP advisories
+  (RUSTSEC-2026-0560 through RUSTSEC-2026-0565). `url` is updated from
+  2.5.8 to 2.5.9, fixing RUSTSEC-2026-0592. The lockfile also picks up their
+  compatible `email-encoding` and `form_urlencoded` updates.
+- RUSTSEC-2026-0620 applies only to the AVX-512 backend of
+  `curve25519-dalek`. SoulAuth uses `ed25519-dalek 2.2`, which depends on
+  `curve25519-dalek 4.1`; this branch has no patched compatible version.
+  For 4.1.3, the vulnerable backend requires a nightly Rust build and an
+  AVX-512 CPU. SoulAuth pins stable Rust 1.95.0 in `rust-toolchain.toml` and
+  CI, so that backend is not selected. The CI audit ignores only this
+  advisory, with this build constraint as its justification. Reassess the
+  exception if the toolchain or Ed25519 dependency changes.
 
 ## Known limitations
 
