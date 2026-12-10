@@ -363,6 +363,11 @@ POST …/roles/assign     →  204  (no body)
 error                   →  4xx/5xx  {"error":"Invalid credentials"}
 ```
 
+`subject_key` on `/api/auth/me` is the current authenticable Actor's stable
+OIDC subject. `id` remains the account row identifier; they are different
+namespaces. Compare OIDC `sub` with `subject_key`, and `sid` with
+`auth_session_ref`. Neither field grants downstream permissions.
+
 `auth_session_ref` on `/api/auth/me` names the current authenticated bearer session.
 It is omitted for older tokens without a session ID and is not added to general
 account or login responses.

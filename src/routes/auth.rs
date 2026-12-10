@@ -609,7 +609,11 @@ async fn get_current_user(
         .as_ref()
         .map(crate::utils::record_id::record_id_key_to_string)
         .ok_or(AuthError::InvalidToken)?;
+    let subject = crate::services::identity::IdentityService::new(db.clone())
+        .authenticable_actor_of_user(&user_id)
+        .await?;
     let mut response = UserResponse::of(user.0, has_password);
+    response.subject_key = Some(subject.subject_key().to_owned());
     response.is_admin = fill_is_admin(&db, &user_id).await;
 
     Ok(Json(bind_authenticated_session(
