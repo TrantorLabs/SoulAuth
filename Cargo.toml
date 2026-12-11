@@ -44,7 +44,7 @@ ed25519-dalek = "2.2"
 
 # 序列化/反序列化
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = "1.0.157"
 
 # 错误处理
 thiserror = "1.0"
@@ -77,7 +77,7 @@ serde_urlencoded = "0.7"
 # 0.11 的默认 features 已覆盖所需（builder / smtp-transport / native-tls / pool / hostname）。
 # 从 0.10 升上来同时带走 RUSTSEC-2026-0141（该公告只影响 boring-tls 后端，本项目未启用，
 # 但 0.10 已不再收修复）。
-lettre = "0.11"
+lettre = "0.11.26"
 
 [dev-dependencies]
 tokio-test = "0.4"

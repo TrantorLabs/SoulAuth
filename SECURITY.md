@@ -87,6 +87,12 @@ must not be presented as a blanket statement of zero dependency risk.
 
 ### v0.4.1 dependency audit
 
+- `serde_json` is updated from 1.0.149 to 1.0.157, fixing
+  RUSTSEC-2026-0659, RUSTSEC-2026-0649 and RUSTSEC-2026-0650. The direct
+  dependency also requires this patched minimum; no audit exception was added.
+- A fresh audit also requires `lettre` 0.11.26 for RUSTSEC-2026-0665
+  through RUSTSEC-2026-0669. Both the direct minimum and lockfile use this
+  compatible patch release, retaining the existing audit exception list.
 - `lettre` is updated from 0.11.23 to 0.11.24, fixing six SMTP advisories
   (RUSTSEC-2026-0560 through RUSTSEC-2026-0565). `url` is updated from
   2.5.8 to 2.5.9, fixing RUSTSEC-2026-0592. The lockfile also picks up their
