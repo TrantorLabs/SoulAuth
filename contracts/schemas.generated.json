@@ -3164,6 +3164,9 @@
         "membership_level": {
           "type": "string"
         },
+        "subject_key": {
+          "type": "string"
+        },
         "username": {
           "type": "string"
         },
