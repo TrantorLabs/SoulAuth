@@ -395,8 +395,9 @@ async fn main() -> anyhow::Result<()> {
         .parse()
         .map_err(|e| anyhow::anyhow!("Invalid BIND_ADDR `{}`: {e}", config.bind_addr))?;
     info!("Server listening on {}", addr);
-    #[cfg(unix)]
     let (canonical_stop, canonical_receiver) = tokio::sync::watch::channel(false);
+    let canonical_v2_task = services::canonical_node_port::CanonicalNodePort::configured()?
+        .map(|ingress| tokio::spawn(ingress.run(shared_db.clone(), canonical_receiver.clone())));
     #[cfg(unix)]
     let canonical_task =
         services::canonical_node::CanonicalNodeIngress::configured()?.map(|ingress| {
@@ -407,12 +408,14 @@ async fn main() -> anyhow::Result<()> {
         .serve(app.into_make_service_with_connect_info::<SocketAddr>())
         .with_graceful_shutdown(async {
             shutdown_signal().await;
-            #[cfg(unix)]
             let _ = canonical_stop.send(true);
         })
         .await?;
     #[cfg(unix)]
     if let Some(task) = canonical_task {
+        task.await??;
+    }
+    if let Some(task) = canonical_v2_task {
         task.await??;
     }
 
