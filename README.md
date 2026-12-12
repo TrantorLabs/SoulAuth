@@ -279,7 +279,7 @@ tested, and where it is still incomplete.
 
 ```text
 axum 0.6 · SurrealDB 3.0 · 73 paths / 86 operations · ~24k lines
-204 unit tests (no external dependencies) · 77 architecture invariants · 28 integration groups / 409 assertions
+205 unit tests (no external dependencies) · 77 architecture invariants · 28 integration groups / 409 assertions
 ```
 
 ---
@@ -485,7 +485,7 @@ surprises people during incident response.
 Two layers with different jobs. Neither substitutes for the other.
 
 ```bash
-cargo test              # 204 unit tests, no external dependencies
+cargo test              # 205 unit tests, no external dependencies
 cargo build && ./tests/integration.sh   # 28 groups, 409 assertions
 ```
 

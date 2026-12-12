@@ -26,10 +26,8 @@
 
 use std::sync::Arc;
 
-#[cfg(unix)]
 use crate::models::identity_binding::CanonicalSource;
 use chrono::Utc;
-#[cfg(unix)]
 use sha2::{Digest, Sha256};
 use surrealdb::types::RecordId as Thing;
 use uuid::Uuid;
@@ -293,7 +291,6 @@ impl IdentityService {
 
     /// The only writer for a Node-verified canonical Soul. The private ingress
     /// authenticates and bounds the request before calling this transaction.
-    #[cfg(unix)]
     pub async fn register_canonical_node(
         &self,
         soul_id: &str,
@@ -331,6 +328,16 @@ impl IdentityService {
                 }),
             )
             .await?;
+        self.read_canonical_node(soul_id, source)
+            .await?
+            .ok_or(AuthError::PermissionDenied)
+    }
+
+    pub async fn read_canonical_node(
+        &self,
+        soul_id: &str,
+        source: &CanonicalSource,
+    ) -> Result<Option<(String, String)>> {
         let bindings: Vec<IdentityBinding> = self
             .db
             .query_take0_vec(
@@ -339,6 +346,9 @@ impl IdentityService {
                 serde_json::json!({ "soul_id": soul_id }),
             )
             .await?;
+        if bindings.is_empty() {
+            return Ok(None);
+        }
         let binding = bindings
             .first()
             .filter(|binding| {
@@ -359,7 +369,7 @@ impl IdentityService {
         if actor.actor_kind != ActorKind::AiActor.as_str() || !actor.can_authenticate() {
             return Err(AuthError::PermissionDenied);
         }
-        Ok((actor_identity_id, actor.subject_key))
+        Ok(Some((actor_identity_id, actor.subject_key)))
     }
 
     /// 建立一个 AIActor 身份。

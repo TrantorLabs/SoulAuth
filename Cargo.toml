@@ -66,6 +66,7 @@ dotenvy = "0.15"
 
 # 加密和哈希
 sha2 = "0.10"
+hmac = "0.12"
 # MFA 的 TOTP 密钥需要可逆加密后落库
 chacha20poly1305 = "0.10"
 
