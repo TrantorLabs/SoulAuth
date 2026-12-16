@@ -496,6 +496,16 @@ impl RateLimitRules {
         }
     }
 
+    /// App/OS introspection can reopen the same live session several times per
+    /// operation. Keep its finite read budget separate from credential attempts.
+    pub fn session_read() -> RateLimitRule {
+        RateLimitRule {
+            window_duration: Duration::from_secs(60),
+            max_requests: 120,
+            block_duration: Duration::from_secs(60),
+        }
+    }
+
     /// 一般API规则
     pub fn general_api() -> RateLimitRule {
         RateLimitRule {
@@ -510,6 +520,34 @@ impl RateLimitRules {
 mod tests {
     use super::*;
     use tokio::time::Duration;
+
+    #[tokio::test]
+    async fn session_reads_allow_normal_app_os_bursts_but_do_not_expand_login_budget() {
+        let limiter = RateLimiter::new()
+            .with_default_rule(RateLimitRules::general_api())
+            .with_endpoint_rule("/api/auth/me".into(), RateLimitRules::session_read())
+            .with_endpoint_rule("/api/auth/login".into(), RateLimitRules::login());
+        for _ in 0..120 {
+            assert!(limiter
+                .check_rate_limit("proxy", "/api/auth/me")
+                .await
+                .unwrap());
+        }
+        assert!(!limiter
+            .check_rate_limit("proxy", "/api/auth/me")
+            .await
+            .unwrap());
+        for _ in 0..5 {
+            assert!(limiter
+                .check_rate_limit("proxy", "/api/auth/login")
+                .await
+                .unwrap());
+        }
+        assert!(!limiter
+            .check_rate_limit("proxy", "/api/auth/login")
+            .await
+            .unwrap());
+    }
 
     #[tokio::test]
     async fn test_rate_limiter_basic() {

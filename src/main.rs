@@ -176,6 +176,8 @@ async fn main() -> anyhow::Result<()> {
     let rate_limiter = Arc::new(
         RateLimiter::new()
             .with_default_rule(RateLimitRules::general_api())
+            // Session introspection is shared by App and OS request checks.
+            .with_endpoint_rule("/api/auth/me".to_string(), RateLimitRules::session_read())
             .with_endpoint_rule("/api/auth/login".to_string(), RateLimitRules::login())
             .with_endpoint_rule("/api/auth/admin/login".to_string(), RateLimitRules::login())
             .with_endpoint_rule(
