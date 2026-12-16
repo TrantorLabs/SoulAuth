@@ -248,10 +248,15 @@ groups:
         description: "Standard tracing-subscriber EnvFilter syntax. Read directly by main.rs, not through Config."
         description_zh: "标准 tracing-subscriber EnvFilter 语法。由 main.rs 直接读取，不经 Config。"
   - id: canonical_node
-    note: "Optional Unix-only cohost ingress. No public route or Human RBAC bypass."
+    note: "Optional cohost ingress. v1 uses Unix peer UID; v2 supports Windows pipes and Unix sockets. No public route or Human RBAC bypass."
     keys:
       - name: SOULAUTH_CANONICAL_NODE_CONFIG
         required: false
         default: ""
         description: "Root-owned scope file for one verified born AI and trusted Node UID. Unset disables the private listener; invalid or empty paths refuse startup. See CANONICAL-NODE.md."
         description_zh: "仅同机 Unix 私有入口；指向 root 所有且不可写的单一 AI/Node 范围文件。未设置不启用；无效或空路径拒绝启动。见 CANONICAL-NODE.md。"
+      - name: SOULAUTH_CANONICAL_NODE_V2_CONFIG
+        required: false
+        default: ""
+        description: "Private authenticated cohosted Node port configuration. Unset disables it. The file selects a local Windows pipe or Unix socket, exact Node and credential file; see CANONICAL-NODE.md."
+        description_zh: "同机 Node 私有认证通道配置。未设置不启用；文件指定 Windows 本地命名管道或 Unix socket、精确 Node 及凭据文件。见 CANONICAL-NODE.md。"

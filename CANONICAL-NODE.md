@@ -40,3 +40,26 @@ fresh OneSoul verification, never by generating another Soul or identity.
 This authenticates a cohosted Node by private mount capability
 and kernel UID. A separate-host deployment requires its own reviewed,
 authenticated transport; this socket contract must not be exposed over TCP.
+
+### Cohosted canonical Node port
+
+`SOULAUTH_CANONICAL_NODE_V2_CONFIG` optionally selects the private
+`soulauth.canonical-node-registration.v2` transport. It supports local Windows
+named pipes (`\\.\pipe\soulauth-canonical-...`) and private Unix sockets. The JSON
+configuration contains `contract`, `endpoint`, the exact `node_ref`, and an
+absolute `credential_file` path. The credential is 32–4096 raw bytes, shared only
+with the verified cohosted Node; it is never a browser or Human credential.
+
+The Node first reopens persisted OneSoul originals. It sends `contract`,
+`operation` (`read` or `register`), `soul_id`, `source` (`node_ref`, `ai_actor_ref`,
+`genesis_body_sha256`), `verified_at_ms`, and `proof`. The proof is lowercase
+HMAC-SHA256 over compact JSON encoding of the ordered tuple
+`[contract, operation, node_ref, soul_id, ai_actor_ref, genesis_body_sha256, verified_at_ms]`.
+The receiver checks its configured Node and a 30-second freshness window.
+
+`register` uses the existing sole IdentityBinding Writer and reads back the
+exact retained canonical source; it never grants birth authority, runtime
+access, friendship, or AI consent. `read` invokes no Writer and returns either
+that same verified identity or `absent`. After a lost registration response the
+Node can inspect the same Soul instead of creating a new identity. Public HTTP
+identity registration cannot select this canonical source.

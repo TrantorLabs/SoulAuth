@@ -7,6 +7,7 @@ pub mod auth;
 pub mod auth_cache;
 #[cfg(unix)]
 pub mod canonical_node;
+pub mod canonical_node_port;
 pub mod credential;
 pub mod database;
 pub mod email;
