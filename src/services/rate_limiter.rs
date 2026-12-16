@@ -101,6 +101,8 @@ pub struct RateLimiter {
     default_rule: RateLimitRule,
     /// 特定端点的规则
     endpoint_rules: HashMap<String, RateLimitRule>,
+    /// Hot-path overrides retain per-process counting without shared writes.
+    local_endpoint_rules: HashMap<String, RateLimitRule>,
     /// 请求记录存储（本进程内）
     records: Arc<RwLock<HashMap<String, RequestRecord>>>,
     /// 跨副本共享的计数后端。为 `None` 时退化成纯进程内限流。
@@ -126,6 +128,7 @@ impl RateLimiter {
         Self {
             default_rule: RateLimitRule::default(),
             endpoint_rules: HashMap::new(),
+            local_endpoint_rules: HashMap::new(),
             records: Arc::new(RwLock::new(HashMap::new())),
             shared: None,
         }
@@ -148,14 +151,23 @@ impl RateLimiter {
 
     /// 为特定端点设置规则
     pub fn with_endpoint_rule(mut self, endpoint: String, rule: RateLimitRule) -> Self {
+        self.local_endpoint_rules.remove(&endpoint);
         self.endpoint_rules.insert(endpoint, rule);
+        self
+    }
+
+    /// Override a hot-path budget while retaining process-local counting.
+    pub fn with_local_endpoint_rule(mut self, endpoint: String, rule: RateLimitRule) -> Self {
+        self.endpoint_rules.remove(&endpoint);
+        self.local_endpoint_rules.insert(endpoint, rule);
         self
     }
 
     /// 获取端点的规则
     fn get_rule(&self, endpoint: &str) -> &RateLimitRule {
-        self.endpoint_rules
+        self.local_endpoint_rules
             .get(endpoint)
+            .or_else(|| self.endpoint_rules.get(endpoint))
             .unwrap_or(&self.default_rule)
     }
 
@@ -525,7 +537,7 @@ mod tests {
     async fn session_reads_allow_normal_app_os_bursts_but_do_not_expand_login_budget() {
         let limiter = RateLimiter::new()
             .with_default_rule(RateLimitRules::general_api())
-            .with_endpoint_rule("/api/auth/me".into(), RateLimitRules::session_read())
+            .with_local_endpoint_rule("/api/auth/me".into(), RateLimitRules::session_read())
             .with_endpoint_rule("/api/auth/login".into(), RateLimitRules::login());
         for _ in 0..120 {
             assert!(limiter
