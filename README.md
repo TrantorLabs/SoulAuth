@@ -678,3 +678,7 @@ issue about `cargo audit` output.
 pull request, and the handful of places where a number in this repository is an
 assertion rather than decoration. [CHANGELOG.md](CHANGELOG.md) records what changed and
 what an upgrade requires.
+
+## Windows 完整唤醒部署
+
+[启动脚本、私有配置与原安装材料说明](deploy/wake/README.md)。实际密钥和运行数据保存在仓库外；部署工具不自动编译、授权或调用模型。
