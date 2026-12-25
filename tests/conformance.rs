@@ -3600,12 +3600,19 @@ fn j17_env_example_matches_the_config_contract() {
             .starts_with("SOULAUTH_CANONICAL_NODE_CONFIG=")),
         "An empty active canonical Node config would refuse startup"
     );
+    assert!(example
+        .lines()
+        .any(|l| l.trim() == "# SOULAUTH_CANONICAL_NODE_V2_CONFIG="));
+    assert!(!example.lines().any(|l| l
+        .trim_start()
+        .starts_with("SOULAUTH_CANONICAL_NODE_V2_CONFIG=")));
     let mut in_example: Vec<String> = example
         .lines()
         .filter_map(|l| {
             let line = l.trim();
             let entry = if line == "# SOULAUTH_BOOTSTRAP_TOKEN="
                 || line == "# SOULAUTH_CANONICAL_NODE_CONFIG="
+                || line == "# SOULAUTH_CANONICAL_NODE_V2_CONFIG="
             {
                 line.trim_start_matches("# ")
             } else {
