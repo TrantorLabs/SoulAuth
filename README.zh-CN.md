@@ -255,7 +255,7 @@ Detection、Key Lifecycle 与 Tamper-evident Audit 建立持续保护。
 
 ```text
 axum 0.6 · SurrealDB 3.0 · 73 条路径 / 86 个 operation · 约 2.4 万行
-单元测试 206 项（源码计数，各平台执行数不同）（零外部依赖）· 架构不变式 77 条 · 集成测试 28 组 409 项断言
+单元测试 207 项（源码计数，各平台执行数不同）（零外部依赖）· 架构不变式 77 条 · 集成测试 28 组 409 项断言
 ```
 
 ---
@@ -442,7 +442,7 @@ curl -X POST localhost:8080/api/auth/logout -H "Authorization: Bearer $TOKEN"
 两层，分工不同，谁也替代不了谁。
 
 ```bash
-cargo test              # 单元测试 206 项（源码计数，各平台执行数不同），零外部依赖
+cargo test              # 单元测试 207 项（源码计数，各平台执行数不同），零外部依赖
 cargo build && ./tests/integration.sh   # 28 组 409 项断言
 ```
 
@@ -614,3 +614,5 @@ Apache-2.0，见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md) 写了提 PR 之前要跑的三条命令，
 以及这个仓库里那几处「数字是断言而不是装饰」的地方。
 [CHANGELOG.md](CHANGELOG.md) 记录改了什么、以及升级需要做什么。
+
+本机联调可设置 `SOULAUTH_LOCAL_LOGIN_TEST=1`，将普通登录额度调至每 IP 每五分钟 60 次。仅限调试构建，监听地址与应用网址须为环回地址，并须关闭代理头信任。
