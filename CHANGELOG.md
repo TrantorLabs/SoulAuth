@@ -426,8 +426,8 @@ shape, on every push. Two of them were wrong before that script existed.
 
    ```sql
    UPDATE user_activity SET actor_identity_id = user_id WHERE actor_identity_id = NONE;
-   REMOVE FIELD user_id ON TABLE user_activity;
    REMOVE INDEX user_activity_user_idx ON TABLE user_activity;
+   REMOVE FIELD user_id ON TABLE user_activity;
    ```
 
    Re-import `schema.sql` after the `REMOVE INDEX` to rebuild it on the new column
@@ -515,8 +515,8 @@ DEFINE FIELD OVERWRITE actor_identity_id ON ai_actor_credential TYPE record<acto
 
    ```sql
    UPDATE user_profile SET actor_identity_id = user_id WHERE actor_identity_id = NONE;
-   REMOVE FIELD user_id ON TABLE user_profile;
    REMOVE INDEX user_profile_user_idx ON TABLE user_profile;
+   REMOVE FIELD user_id ON TABLE user_profile;
    ```
 
    Re-import `schema.sql` after the `REMOVE INDEX`, so the unique index is rebuilt on the
