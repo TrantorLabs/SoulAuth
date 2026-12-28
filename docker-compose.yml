@@ -30,7 +30,7 @@ name: soulauth
 
 services:
   surrealdb:
-    image: surrealdb/surrealdb:v3.2.4
+    image: surrealdb/surrealdb:v4.1.5
     command:
       - start
       - --bind=0.0.0.0:8000
@@ -72,7 +72,7 @@ services:
   # IF NOT EXISTS，重复导入是 OK 而不是 already exists；initial_data.sql 本来
   # 就全是 UPSERT。两者都可以无条件重跑。
   schema-init:
-    image: surrealdb/surrealdb:v3.2.4
+    image: surrealdb/surrealdb:v4.1.5
     depends_on:
       surrealdb:
         condition: service_healthy
@@ -89,7 +89,7 @@ services:
     restart: "no"
 
   seed-init:
-    image: surrealdb/surrealdb:v3.2.4
+    image: surrealdb/surrealdb:v4.1.5
     depends_on:
       schema-init:
         condition: service_completed_successfully

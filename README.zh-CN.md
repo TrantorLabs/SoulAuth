@@ -23,7 +23,7 @@ docker compose logs --no-color soulauth | grep 'Bootstrap token for this process
 
 **源码构建与测试环境：** Ubuntu 22.04/24.04、Bash、
 Rust/Cargo **1.95.0**（见 `rust-toolchain.toml`）、
-SurrealDB Server **3.2.4**（已与 Rust SDK **3.3.5** 验证兼容）、
+SurrealDB Server **4.1.5**（已与 Rust SDK **4.1.5** 验证兼容）、
 Python 3、OpenSSL 和 curl。
 按 [rustup 官方说明](https://rustup.rs/)安装 Rust 后执行：
 
@@ -35,7 +35,7 @@ cargo test --locked               # Rust 测试
 
 真实数据库集成验证还需要按
 [SurrealDB 官方 CLI 安装说明](https://surrealdb.com/docs/explore/cli/install)
-安装并核实 **3.2.4**，再参考
+安装并核实 **4.1.5**，再参考
 [生产/独立部署指南](DEPLOYMENT.zh-CN.md)完成数据库导入与首次初始化。
 `tests/integration.sh`、`tests/migration_walkthrough.sh`
 覆盖实际服务集成和迁移，不可用单元测试通过代替。
@@ -255,7 +255,7 @@ Detection、Key Lifecycle 与 Tamper-evident Audit 建立持续保护。
 
 ```text
 axum 0.6 · SurrealDB 3.0 · 73 条路径 / 86 个 operation · 约 2.4 万行
-单元测试 205 项（零外部依赖）· 架构不变式 77 条 · 集成测试 28 组 409 项断言
+单元测试 206 项（源码计数，各平台执行数不同）（零外部依赖）· 架构不变式 77 条 · 集成测试 28 组 409 项断言
 ```
 
 ---
@@ -442,7 +442,7 @@ curl -X POST localhost:8080/api/auth/logout -H "Authorization: Bearer $TOKEN"
 两层，分工不同，谁也替代不了谁。
 
 ```bash
-cargo test              # 单元测试 205 项，零外部依赖
+cargo test              # 单元测试 206 项（源码计数，各平台执行数不同），零外部依赖
 cargo build && ./tests/integration.sh   # 28 组 409 项断言
 ```
 

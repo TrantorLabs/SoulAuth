@@ -1,5 +1,7 @@
 # SoulAuth 部署指南
 
+本版本使用 SurrealDB Server 和 Rust SDK 4.1.5。升级前请导出数据库，在独立实例验证恢复、登录和会话，再切换服务。保留原数据卷以便回退。
+
 > English version: [DEPLOYMENT.md](DEPLOYMENT.md)（主版本）
 
 本文档说明如何把 SoulAuth 部署到生产环境。
