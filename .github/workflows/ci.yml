@@ -140,7 +140,7 @@ jobs:
       # 升级时改这一处，并把 tests/integration.sh 与 docker-compose.yml 一起跑过。
       - name: Install SurrealDB
         env:
-          SURREAL_VERSION: v3.2.4
+          SURREAL_VERSION: v4.1.5
         run: |
           curl -sSf https://install.surrealdb.com | sh -s -- --version "$SURREAL_VERSION"
           echo "$HOME/.surrealdb" >> "$GITHUB_PATH"

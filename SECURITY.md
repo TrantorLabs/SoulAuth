@@ -65,7 +65,7 @@ The reproducible compatibility experiment ran Rust 1.95.0, a real Cargo
 build, 77 conformance tests and the *unchanged* seven-item `cargo audit`
 exception policy: [GitHub Actions evidence](https://github.com/TrantorLabs/SoulAuth/actions/runs/43576621311).
 This is necessary but not sufficient for deployment: the merged change also
-requires full unit, live SurrealDB 3.2.4, migration and Docker CI before
+requires full unit, live SurrealDB 4.1.5, migration and Docker CI before
 acceptance.
 
 | Previous locked dependency | Research assessment and action |
@@ -77,10 +77,8 @@ acceptance.
 | `surrealdb 3.0.0` (RUSTSEC-2026-0453) | Old embedded KV engine paths are not a required part of SoulAuth's remote database client. Moved to split-engine `surrealdb 3.3.5`. |
 | `surrealdb-core 3.0.0` (RUSTSEC-2026-0454) | The old embedded query engine carried a distinct unsafe `Send/Sync` data-race risk, fixed in the server core at 4.x. The application now depends on the **remote SDK without that engine crate**, so `surrealdb-core` is absent from `Cargo.lock`. |
 
-The SDK 3.3.5 transition preserves the remote HTTP/WS feature selection
-and requires **Rust 1.95.0** for its current dependency code. It is a client
-upgrade, not a claim that the running database has been migrated from
-SurrealDB 3.2.4 to server 4.x. The old security-advisory exceptions below
+The current server and remote Rust SDK target 4.1.5. Existing deployments require
+a separate database upgrade and restore test. The old security-advisory exceptions below
 remain subject to their original documented reachability analysis. The current audit also reports
 nonfatal unmaintained/yanked warnings, which are tracked separately and
 must not be presented as a blanket statement of zero dependency risk.

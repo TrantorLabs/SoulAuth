@@ -22,8 +22,8 @@ The `7f3a…` token shown later is illustrative, not a valid token.
 Never expose this development Compose setup to the public internet.
 
 **Build or validate from source:** Ubuntu 22.04/24.04, Bash, Rust/Cargo
-**1.95.0** (see `rust-toolchain.toml`), SurrealDB Server **3.2.4**
-(verified against the SurrealDB Rust SDK **3.3.5**), Python 3,
+**1.95.0** (see `rust-toolchain.toml`), SurrealDB Server **4.1.5**
+(verified against the SurrealDB Rust SDK **4.1.5**), Python 3,
 OpenSSL and curl. Install Rust from [rustup.rs](https://rustup.rs/), then:
 
 ```bash
@@ -32,7 +32,7 @@ rustc --version                   # must report 1.95.0
 cargo test --locked               # Rust tests
 ```
 
-For database-backed behavior, install and verify SurrealDB **3.2.4** using
+For database-backed behavior, install and verify SurrealDB **4.1.5** using
 [the official CLI installer](https://surrealdb.com/docs/explore/cli/install)
 and follow [standalone deployment](DEPLOYMENT.md) for schema import and
 bootstrap; `tests/integration.sh` and `tests/migration_walkthrough.sh`
@@ -279,7 +279,7 @@ tested, and where it is still incomplete.
 
 ```text
 axum 0.6 · SurrealDB 3.0 · 73 paths / 86 operations · ~24k lines
-205 unit tests (no external dependencies) · 77 architecture invariants · 28 integration groups / 409 assertions
+206 unit tests in source (platform-specific tests vary) (no external dependencies) · 77 architecture invariants · 28 integration groups / 409 assertions
 ```
 
 ---
@@ -485,7 +485,7 @@ surprises people during incident response.
 Two layers with different jobs. Neither substitutes for the other.
 
 ```bash
-cargo test              # 205 unit tests, no external dependencies
+cargo test              # 206 unit tests in source (platform-specific tests vary), no external dependencies
 cargo build && ./tests/integration.sh   # 28 groups, 409 assertions
 ```
 

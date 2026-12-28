@@ -45,7 +45,7 @@ body:
       placeholder: |
         SoulAuth: v0.1.0 (or commit abc1234)
         Running:  docker compose
-        SurrealDB: 3.2.4
+        SurrealDB: 4.1.5
     validations:
       required: true
 

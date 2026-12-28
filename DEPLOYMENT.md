@@ -1,5 +1,7 @@
 # Deploying SoulAuth
 
+This release targets SurrealDB Server and Rust SDK 4.1.5. Export the database and verify restore, login and session recovery on a separate instance before switching traffic. Keep the original volume for rollback.
+
 > 中文版本见 [DEPLOYMENT.zh-CN.md](DEPLOYMENT.zh-CN.md)。
 
 How to get SoulAuth running in production.
