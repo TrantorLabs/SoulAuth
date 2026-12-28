@@ -279,7 +279,7 @@ tested, and where it is still incomplete.
 
 ```text
 axum 0.6 · SurrealDB 3.0 · 73 paths / 86 operations · ~24k lines
-206 unit tests in source (platform-specific tests vary) (no external dependencies) · 77 architecture invariants · 28 integration groups / 409 assertions
+207 unit tests in source (platform-specific tests vary) (no external dependencies) · 77 architecture invariants · 28 integration groups / 409 assertions
 ```
 
 ---
@@ -485,7 +485,7 @@ surprises people during incident response.
 Two layers with different jobs. Neither substitutes for the other.
 
 ```bash
-cargo test              # 206 unit tests in source (platform-specific tests vary), no external dependencies
+cargo test              # 207 unit tests in source (platform-specific tests vary), no external dependencies
 cargo build && ./tests/integration.sh   # 28 groups, 409 assertions
 ```
 
@@ -678,3 +678,5 @@ issue about `cargo audit` output.
 pull request, and the handful of places where a number in this repository is an
 assertion rather than decoration. [CHANGELOG.md](CHANGELOG.md) records what changed and
 what an upgrade requires.
+
+Local integration tests can set `SOULAUTH_LOCAL_LOGIN_TEST=1` to allow 60 ordinary logins per IP per five minutes. This requires a debug build, a loopback bind address and app URL, and disabled proxy headers.

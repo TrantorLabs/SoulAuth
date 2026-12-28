@@ -94,6 +94,10 @@ groups:
         default: ""
         description: "Comma-separated. Empty allows only APP_URL itself. Wildcards are not accepted."
         description_zh: "逗号分隔。留空只允许 APP_URL 自身。"
+      - name: SOULAUTH_LOCAL_LOGIN_TEST
+        required: false
+        default: "0"
+        description: "Set to 1 only for loopback debug integration tests. Ordinary login permits 60 requests per IP per five minutes. Proxy headers must be disabled."
       - name: TRUST_PROXY_HEADERS
         required: false
         default: "false"

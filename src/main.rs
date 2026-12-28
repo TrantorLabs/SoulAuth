@@ -76,6 +76,42 @@ pub struct AppState {
     pub bootstrap: Arc<routes::bootstrap::BootstrapGate>,
 }
 
+fn local_login_test_enabled(
+    requested: bool,
+    bind: &str,
+    app_url: &str,
+    trust_proxy: bool,
+) -> anyhow::Result<bool> {
+    if !requested {
+        return Ok(false);
+    }
+    let local_origin = reqwest::Url::parse(app_url)?
+        .host_str()
+        .is_some_and(config::is_loopback_host);
+    anyhow::ensure!(
+        cfg!(debug_assertions)
+            && bind.parse::<std::net::SocketAddr>()?.ip().is_loopback()
+            && local_origin
+            && !trust_proxy,
+        "Local login testing requires a debug build, loopback bind and origin, and disabled proxy headers"
+    );
+    Ok(true)
+}
+
+#[test]
+fn login_test_mode_requires_explicit_local_debug_configuration() {
+    let local = "127.0.0.1:8080";
+    let origin = "http://localhost:8080";
+    assert!(!local_login_test_enabled(false, "0.0.0.0:8080", origin, true).unwrap());
+    assert!(local_login_test_enabled(true, "0.0.0.0:8080", origin, false).is_err());
+    assert!(local_login_test_enabled(true, local, "http://localhost.example.org", false).is_err());
+    assert!(local_login_test_enabled(true, local, origin, true).is_err());
+    assert_eq!(
+        local_login_test_enabled(true, local, origin, false).is_ok(),
+        cfg!(debug_assertions)
+    );
+}
+
 fn build_cors_layer(config: &Config) -> CorsLayer {
     // 以前是 allow_origin(Any) + allow_headers(Any)：任何站点都能带着用户的
     // Authorization 头调用本服务。现在收敛成显式白名单。
@@ -127,6 +163,18 @@ async fn main() -> anyhow::Result<()> {
 
     dotenvy::dotenv().ok();
     let config = Config::from_env()?;
+    let mut login_rule = RateLimitRules::login();
+    if local_login_test_enabled(
+        std::env::var("SOULAUTH_LOCAL_LOGIN_TEST").as_deref() == Ok("1"),
+        &config.bind_addr,
+        &config.app_url,
+        config.trust_proxy_headers,
+    )? {
+        tracing::warn!(
+            "Local integration testing: ordinary login budget raised to 60 per five minutes"
+        );
+        login_rule.max_requests = 60;
+    }
 
     // 数据库 schema 由 schema.sql / initial_data.sql 负责，应用本身不做 DDL。
     let db = Database::new(&config).await?;
@@ -178,7 +226,7 @@ async fn main() -> anyhow::Result<()> {
             .with_default_rule(RateLimitRules::general_api())
             // Session introspection is shared by App and OS request checks.
             .with_local_endpoint_rule("/api/auth/me".to_string(), RateLimitRules::session_read())
-            .with_endpoint_rule("/api/auth/login".to_string(), RateLimitRules::login())
+            .with_endpoint_rule("/api/auth/login".to_string(), login_rule)
             .with_endpoint_rule("/api/auth/admin/login".to_string(), RateLimitRules::login())
             .with_endpoint_rule(
                 "/api/auth/mfa/login-verify".to_string(),
