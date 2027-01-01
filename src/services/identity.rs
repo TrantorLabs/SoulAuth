@@ -295,7 +295,7 @@ impl IdentityService {
         &self,
         soul_id: &str,
         source: &CanonicalSource,
-    ) -> Result<(String, String)> {
+    ) -> Result<serde_json::Value> {
         let key = format!("canonical-{:x}", Sha256::digest(soul_id.as_bytes()));
         let subject = Uuid::new_v4().to_string();
         self.db
@@ -314,7 +314,8 @@ impl IdentityService {
                         actor_identity_id: type::record('actor_identity', $key),
                         provider: 'soulseed', provider_subject: $soul_id,
                         binding_type: 'canonical', verification_state: 'verified',
-                        bound_at: $now, canonical_source: $source
+                        bound_at: $now, canonical_source: $source,
+                        binding_version: <string>rand::uuid()
                     };
                 };
                 COMMIT TRANSACTION;
@@ -337,7 +338,7 @@ impl IdentityService {
         &self,
         soul_id: &str,
         source: &CanonicalSource,
-    ) -> Result<Option<(String, String)>> {
+    ) -> Result<Option<serde_json::Value>> {
         let bindings: Vec<IdentityBinding> = self
             .db
             .query_take0_vec(
@@ -369,7 +370,27 @@ impl IdentityService {
         if actor.actor_kind != ActorKind::AiActor.as_str() || !actor.can_authenticate() {
             return Err(AuthError::PermissionDenied);
         }
-        Ok(Some((actor_identity_id, actor.subject_key)))
+        let id = binding.id.as_ref().ok_or(AuthError::PermissionDenied)?;
+        let binding_ref = format!(
+            "identity_binding:{}",
+            crate::utils::record_id::record_id_key_to_string(id)
+        );
+        if binding.bound_at <= 0
+            || binding
+                .binding_version
+                .as_deref()
+                .is_some_and(|v| Uuid::parse_str(v).is_err())
+        {
+            return Err(AuthError::PermissionDenied);
+        }
+        // Both transports project the exact row read above. Never derive a
+        // version from ActorIdentity, wall time or the deterministic record id.
+        Ok(Some(serde_json::json!({
+            "status":"verified", "soul_id":soul_id,
+            "actor_identity_id":actor_identity_id, "subject_key":actor.subject_key,
+            "binding_ref":binding_ref,"binding_version":binding.binding_version,
+            "bound_at":binding.bound_at
+        })))
     }
 
     /// 建立一个 AIActor 身份。

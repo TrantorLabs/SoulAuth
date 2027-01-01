@@ -119,6 +119,9 @@ pub struct IdentityBinding {
     pub revoked_at: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub canonical_source: Option<CanonicalSource>,
+    /// Generation of the canonical association, independent of its current revocation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub binding_version: Option<String>,
 }
 
 impl IdentityBinding {
@@ -138,6 +141,7 @@ impl IdentityBinding {
             bound_at: Utc::now().timestamp(),
             revoked_at: None,
             canonical_source: None,
+            binding_version: None,
         }
     }
 

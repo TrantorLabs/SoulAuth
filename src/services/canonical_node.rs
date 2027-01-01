@@ -35,14 +35,6 @@ struct Request {
     verified_at_ms: i64,
 }
 
-#[derive(Serialize)]
-struct Reply {
-    status: &'static str,
-    soul_id: String,
-    actor_identity_id: String,
-    subject_key: String,
-}
-
 pub struct CanonicalNodeIngress {
     listener: UnixListener,
     config: Config,
@@ -148,15 +140,9 @@ impl CanonicalNodeIngress {
         )?;
         // Lost acknowledgements are Unknown, never a new identity: same SoulId
         // deterministically reaches the same atomic create and readback.
-        let (actor_identity_id, subject_key) = IdentityService::new(db.clone())
+        let reply = IdentityService::new(db.clone())
             .register_canonical_node(&request.soul_id, &request.source)
             .await?;
-        let reply = Reply {
-            status: "verified",
-            soul_id: request.soul_id,
-            actor_identity_id,
-            subject_key,
-        };
         let mut bytes = serde_json::to_vec(&reply)?;
         bytes.push(b'\n');
         reader.get_mut().write_all(&bytes).await?;

@@ -164,10 +164,7 @@ impl CanonicalNodePort {
             )
         };
         let mut reply = serde_json::to_vec(&match result {
-            Some((id, subject)) => {
-                serde_json::json!({"status":"verified","soul_id":request.soul_id,
-                "actor_identity_id":id,"subject_key":subject})
-            }
+            Some(binding) => binding,
             None => serde_json::json!({"status":"absent","soul_id":request.soul_id}),
         })?;
         reply.push(b'\n');
