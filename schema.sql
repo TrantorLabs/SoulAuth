@@ -147,6 +147,8 @@ DEFINE FIELD IF NOT EXISTS bound_at ON identity_binding TYPE number;
 DEFINE FIELD IF NOT EXISTS revoked_at ON identity_binding TYPE option<number>;
 -- Provenance of a Node-verified canonical Soul belongs to the binding.
 DEFINE FIELD IF NOT EXISTS canonical_source ON identity_binding TYPE option<object> FLEXIBLE;
+-- Minted only on initial canonical binding creation. No default or historical backfill.
+DEFINE FIELD IF NOT EXISTS binding_version ON identity_binding TYPE option<string> READONLY;
 
 -- (provider, provider_subject) 必须联合唯一。
 --
