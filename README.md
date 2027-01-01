@@ -72,6 +72,10 @@ Actor-native identity contract.
 
 ---
 
+## Windows 完整唤醒部署
+
+[启动脚本、私有配置与原安装材料说明](deploy/wake/README.md)。实际密钥和运行数据保存在仓库外；部署工具不自动编译、授权或调用模型。
+
 ## An actor-centred identity model
 
 ![An actor-centred identity model](docs/figures/figure-2-actor-centred-identity-model.en.png)
